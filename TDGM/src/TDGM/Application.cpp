@@ -131,12 +131,13 @@ void tdgm::Application::SetWindowFlag(WindowFlag flag, bool toggle)
                     ToggleBorderlessWindowed();
                     isBorderlessWindowed = false;
                 }
-                ClearWindowState(FLAG_WINDOW_RESIZABLE);
 
                 if(IsWindowState(FLAG_WINDOW_RESIZABLE))
                 {
                     wasResizeable = true;
                 }
+
+                ClearWindowState(FLAG_WINDOW_RESIZABLE);
 
                 ToggleFullscreen();
                 isFullscreen = IsWindowFullscreen();
