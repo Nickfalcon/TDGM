@@ -1,6 +1,7 @@
 #include "TDGM/GUI.h"
 #include "TDGM/DisplayScaling.h"
 #include "TDGM/Log.h"
+#include "imgui.h"
 
 #include <cstddef>
 #include <string_view>
@@ -22,6 +23,11 @@ namespace tdgm::gui
     bool ButtonBehaviour(std::size_t id, bool hovered)
     {
       bool clicked = false;
+
+      if (ImGui::GetIO().WantCaptureMouse)
+      {
+        hovered = false;
+      }
 
       if (hovered)
       {
