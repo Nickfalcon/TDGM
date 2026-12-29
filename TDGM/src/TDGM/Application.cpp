@@ -27,6 +27,7 @@ void tdgm::Application::Enter()
     {
         // Update
         tdgm::display::UpdateScaling();
+        tdgm::gui::BeginFrame();
         UpdateApp();
 
         if (shouldExit)

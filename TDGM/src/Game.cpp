@@ -4,6 +4,7 @@
 #include "TDGM/DisplayScaling.h"
 #include "rlImGui.h"
 #include "imgui.h"
+#include "TDGM/GUI.h"
 
 static void DrawSettingsWindow() // Another test function, can be removed
 {
@@ -47,6 +48,9 @@ static void DrawSettingsWindow() // Another test function, can be removed
   ImGui::End();
 }
 
+bool showSecondButton = false;  
+bool showThirdButton = false;
+
 void UpdateApp()
 {
 
@@ -54,11 +58,30 @@ void UpdateApp()
 
 void RenderApp()
 {
+  // All code in this function can be deleted, just used as a test
   ClearBackground(GREEN);
   DrawRectangle(1, 1, 100, 100, BLUE);
   DrawCircle(100, 100, 40, RED);
 
   DrawCircleV(tdgm::display::GetScaledMousePosition(), 10, YELLOW);
+
+  if (tdgm::gui::ButtonPro("Test Button", {500, 500, 100, 100}, {33, 39, 39, 225}, {60, 81, 72, 255}, {120, 141, 102, 255}, 4, {213, 221, 223, 255}, 10, "TEST BUTTON"))
+  {
+    showSecondButton = !showSecondButton;
+  }
+
+  if (showSecondButton)
+  {
+    if(tdgm::gui::Button("Test Button 2 ", {700, 700, 200, 200}, {33, 39, 39, 225}, 5, 0.1, {213, 221, 223, 255}, 15, "TEST BUTTON 2!"))
+    {
+      showThirdButton = !showThirdButton;
+    }
+  }
+
+  if (showThirdButton)
+  {
+    tdgm::gui::ButtonLight("testbutton3", {900, 900, 200, 200}, {34, 40, 40, 255}, {214, 222, 224, 255}, "Test Button 3!");
+  }
 }
 
 void RenderOutOfScaling()
