@@ -91,5 +91,4 @@ void RenderOutOfScaling()
 
 void ShutdownApp()
 {
-  tdgm::gui::Shutdown();
 }

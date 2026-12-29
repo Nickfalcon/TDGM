@@ -6,18 +6,9 @@ cmake_minimum_required(VERSION 3.16...4.3)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-#! ! ! ! ! ! !
-#set this to ON instead of OFF to ship the game!
-#basically this will change the RESOURCES_PATH to be the local path
-#! ! ! ! ! ! !
-set(PRODUCTION_BUILD OFF CACHE BOOL "Make this a production build" FORCE)
+# !!!!Build with -DPRODUCTION_BUILD=ON to ship the game
+option(PRODUCTION_BUILD "Make this a production build" OFF)
 #delete the out folder after changing if visual studio doesn recognize the change!
-
-if(MSVC) 
-set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Release>:Release>")
-set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
-add_compile_options(/arch:AVX2) #make sure SIMD optimizations take place
-endif()
 
 set(CMAKE_INTERPROCEDURAL_OPTIMIZATION TRUE) #link time optimization
 
@@ -30,6 +21,11 @@ set(BUILD_SHARED_LIBS OFF CACHE BOOL "Build Raylib as static libraries" FORCE)
 project(TDGM-V1)
 
 
+if(MSVC) 
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Release>:Release>")
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+add_compile_options(/arch:AVX2) #make sure SIMD optimizations take place
+endif()
 
 
 #Add raylib, and here you would add other libraries if needed!
@@ -89,6 +85,13 @@ else()
 endif()
 
 target_sources("${CMAKE_PROJECT_NAME}" PRIVATE ${MY_SOURCES} )
+if(PRODUCTION_BUILD)
+    add_custom_command(TARGET "${CMAKE_PROJECT_NAME}" POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${CMAKE_CURRENT_SOURCE_DIR}/resources"
+            "$<TARGET_FILE_DIR:${CMAKE_PROJECT_NAME}>/resources"
+    )
+endif()
 
 
 if(MSVC) # If using the VS compiler...

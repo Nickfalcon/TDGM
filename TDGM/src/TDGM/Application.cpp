@@ -12,6 +12,10 @@ void tdgm::Application::Start()
 
     InitWindow(defaultWindowSettings.winWidth, defaultWindowSettings.winHeight, defaultWindowSettings.winTitle.c_str());
 
+    #if PRODUCTION_BUILD
+    ChangeDirectory(GetApplicationDirectory());
+    #endif
+
     TDGM_ASSERT(IsWindowReady(), "Failed to initialize the application window");
     
     rlImGuiSetup(true);
