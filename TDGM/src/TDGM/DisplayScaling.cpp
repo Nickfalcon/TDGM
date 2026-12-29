@@ -5,85 +5,53 @@
 #include "TDGM/DisplayScaling.h"
 #include "raylib.h"
 
-static RenderTexture2D displayRenderTexture = {};
-static tdgm::display::ScalingResolution scalingResolution = {1, 1};
-static tdgm::display::DisplayScalingMode currentDisplayScalingMode = tdgm::display::DisplayScalingMode::DIRECT_RENDERING;
-static tdgm::display::ScalingFilter currentScalingFilter = tdgm::display::ScalingFilter::POINT;
-
-static const char *ModeName(tdgm::display::DisplayScalingMode mode)
+namespace tdgm::display
 {
-    using enum tdgm::display::DisplayScalingMode;
-
-    switch (mode)
+    namespace
     {
-    case DIRECT_RENDERING:
-        return "DIRECT_RENDERING";
+        RenderTexture2D displayRenderTexture = {};
+        tdgm::display::ScalingResolution scalingResolution = {1, 1};
+        tdgm::display::DisplayScalingMode currentDisplayScalingMode = tdgm::display::DisplayScalingMode::DIRECT_RENDERING;
+        tdgm::display::ScalingFilter currentScalingFilter = tdgm::display::ScalingFilter::POINT;
 
-    case FIT_ASPECT_RATIO:
-        return "FIT_ASPECT_RATIO";
+        tdgm::display::DisplayScalingMode requestedDisplayScalingMode = tdgm::display::DisplayScalingMode::DIRECT_RENDERING;
+        tdgm::display::ScalingResolution requestedScalingResolution = {1, 1};
 
-    case STRETCH_TO_FILL:
-        return "STRETCH_TO_FILL";
+        const char *ModeName(tdgm::display::DisplayScalingMode mode)
+        {
+            using enum tdgm::display::DisplayScalingMode;
 
-    case FILL_AND_CROP:
-        return "FILL_AND_CROP";
+            switch (mode)
+            {
+            case DIRECT_RENDERING:
+                return "DIRECT_RENDERING";
 
-    case INTEGER_SCALING:
-        return "INTEGER_SCALING";
+            case FIT_ASPECT_RATIO:
+                return "FIT_ASPECT_RATIO";
+
+            case STRETCH_TO_FILL:
+                return "STRETCH_TO_FILL";
+
+            case FILL_AND_CROP:
+                return "FILL_AND_CROP";
+
+            case INTEGER_SCALING:
+                return "INTEGER_SCALING";
+            }
+
+            return "UNKNOWN";
+        }
+
+        // Rectangles for the scaling of the render texture
+        Rectangle sourceRec = {};
+        Rectangle destRec = {};
     }
-
-    return "UNKNOWN";
 }
 
 void tdgm::display::SetDisplayScalingMode(DisplayScalingMode mode)
 {
     TDGM_ASSERT(IsWindowReady(), "Window is not ready");
-
-    if (currentDisplayScalingMode == mode)
-    {
-        return;
-    }
-
-    if (mode == DisplayScalingMode::DIRECT_RENDERING)
-    {
-        if (displayRenderTexture.id != 0)
-        {
-            UnloadRenderTexture(displayRenderTexture);
-            displayRenderTexture = {};
-        }
-
-        currentDisplayScalingMode = mode;
-
-        tdgm::log::CallLog(tdgm::log::LogLevel::DEBUG, "Display scaling mode set to DIRECT_RENDERING");
-
-        return;
-    }
-
-    // Switching from direct to other scaling mode
-    if (currentDisplayScalingMode == DisplayScalingMode::DIRECT_RENDERING)
-    {
-        displayRenderTexture = LoadRenderTexture(scalingResolution.width, scalingResolution.height);
-
-        if (!IsRenderTextureValid(displayRenderTexture))
-        {
-            tdgm::log::CallLog(tdgm::log::LogLevel::ERROR, "Failed to create render texture, staying in DIRECT_RENDERING mode");
-            displayRenderTexture = {};
-            return;
-        }
-
-        SetScalingFilter(currentScalingFilter);
-
-        if (scalingResolution.width <= 1 || scalingResolution.height <= 1)
-        {
-            tdgm::log::CallLog(tdgm::log::LogLevel::WARNING, std::format("Render texture is only {}x{}, call SetScalingResolution first", scalingResolution.width, scalingResolution.height));
-        }
-    }
-
-    // Update the scaling mode and recalculate scaling
-    currentDisplayScalingMode = mode;
-    tdgm::display::UpdateScaling(true);
-
-    tdgm::log::CallLog(tdgm::log::LogLevel::DEBUG, std::format("Display scaling mode set to {}", ModeName(mode)));
+    requestedDisplayScalingMode = mode;
 }
 
 tdgm::display::DisplayScalingMode tdgm::display::GetDisplayScalingMode()
@@ -94,43 +62,13 @@ tdgm::display::DisplayScalingMode tdgm::display::GetDisplayScalingMode()
 void tdgm::display::SetScalingResolution(int width, int height)
 {
     TDGM_ASSERT(width > 0 && height > 0, "Scaling resolution must be greater than zero");
-
-    if (scalingResolution.width == width && scalingResolution.height == height)
-    {
-        return;
-    }
-    scalingResolution.width = width;
-    scalingResolution.height = height;
-
-    tdgm::log::CallLog(tdgm::log::LogLevel::DEBUG, std::format("Scaling resolution set to: {}x{}", width, height));
-
-    if (displayRenderTexture.id != 0)
-    {
-        UnloadRenderTexture(displayRenderTexture);
-        displayRenderTexture = {};
-        displayRenderTexture = LoadRenderTexture(scalingResolution.width, scalingResolution.height);
-
-        if (!IsRenderTextureValid(displayRenderTexture))
-        {
-            tdgm::log::CallLog(tdgm::log::LogLevel::ERROR, "Display render texture invalid, falling back to DIRECT_RENDERING mode");
-            SetDisplayScalingMode(DisplayScalingMode::DIRECT_RENDERING);
-            return;
-        }
-
-        SetScalingFilter(currentScalingFilter);
-        UpdateScaling(true);
-        tdgm::log::CallLog(tdgm::log::LogLevel::DEBUG, "Display render texture unloaded and reloaded");
-    }
+    requestedScalingResolution = {width, height};
 }
 
 tdgm::display::ScalingResolution tdgm::display::GetScalingResolution()
 {
     return scalingResolution;
 }
-
-// Rectangles for the scaling of the render texture
-static Rectangle sourceRec = {};
-static Rectangle destRec = {};
 
 void tdgm::display::SetScalingFilter(ScalingFilter filter)
 {
@@ -159,8 +97,117 @@ tdgm::display::ScalingFilter tdgm::display::GetScalingFilter()
     return currentScalingFilter;
 }
 
+namespace tdgm::display
+{
+    namespace
+    {
+        void ApplyDisplayScalingMode()
+    {
+        auto mode = requestedDisplayScalingMode;
+
+        if (currentDisplayScalingMode == mode)
+        {
+            return;
+        }
+
+        if (mode == DisplayScalingMode::DIRECT_RENDERING)
+        {
+            if (displayRenderTexture.id != 0)
+            {
+                UnloadRenderTexture(displayRenderTexture);
+                displayRenderTexture = {};
+            }
+
+            currentDisplayScalingMode = mode;
+
+            tdgm::log::CallLog(tdgm::log::LogLevel::DEBUG, "Display scaling mode set to DIRECT_RENDERING");
+
+            return;
+        }
+
+        // Switching from direct to other scaling mode
+        if (currentDisplayScalingMode == DisplayScalingMode::DIRECT_RENDERING)
+        {
+            displayRenderTexture = LoadRenderTexture(scalingResolution.width, scalingResolution.height);
+
+            if (!IsRenderTextureValid(displayRenderTexture))
+            {
+                tdgm::log::CallLog(tdgm::log::LogLevel::ERROR, "Failed to create render texture, staying in DIRECT_RENDERING mode");
+                displayRenderTexture = {};
+                requestedDisplayScalingMode = currentDisplayScalingMode;
+                return;
+            }
+
+            SetScalingFilter(currentScalingFilter);
+
+            if (scalingResolution.width <= 1 || scalingResolution.height <= 1)
+            {
+                tdgm::log::CallLog(tdgm::log::LogLevel::WARNING, std::format("Render texture is only {}x{}, call SetScalingResolution first", scalingResolution.width, scalingResolution.height));
+            }
+        }
+
+        // Update the scaling mode and recalculate scaling
+        currentDisplayScalingMode = mode;
+
+        tdgm::log::CallLog(tdgm::log::LogLevel::DEBUG, std::format("Display scaling mode set to {}", ModeName(mode)));
+
+    }
+        void ApplyScalingResolution()
+        {
+            auto [width, height] = requestedScalingResolution;
+
+            if (scalingResolution.width == width && scalingResolution.height == height)
+            {
+                return;
+            }
+            scalingResolution.width = width;
+            scalingResolution.height = height;
+
+            tdgm::log::CallLog(tdgm::log::LogLevel::DEBUG, std::format("Scaling resolution set to: {}x{}", width, height));
+
+            if (displayRenderTexture.id != 0)
+            {
+                UnloadRenderTexture(displayRenderTexture);
+                displayRenderTexture = {};
+                displayRenderTexture = LoadRenderTexture(scalingResolution.width, scalingResolution.height);
+
+                if (!IsRenderTextureValid(displayRenderTexture))
+                {
+                    tdgm::log::CallLog(tdgm::log::LogLevel::ERROR, "Display render texture invalid, falling back to DIRECT_RENDERING mode");
+                    
+                    currentDisplayScalingMode = DisplayScalingMode::DIRECT_RENDERING;
+                    requestedDisplayScalingMode = DisplayScalingMode::DIRECT_RENDERING;
+                    displayRenderTexture = {};
+                    requestedDisplayScalingMode = currentDisplayScalingMode;
+                    return;
+                }
+
+                SetScalingFilter(currentScalingFilter);
+                tdgm::log::CallLog(tdgm::log::LogLevel::DEBUG, "Display render texture unloaded and reloaded");
+            }
+        }
+    }
+}
+
 void tdgm::display::UpdateScaling(bool forceUpdate)
 {
+    bool resolutionChanged = requestedScalingResolution.width != scalingResolution.width || requestedScalingResolution.height != scalingResolution.height;
+    bool modeChanged = requestedDisplayScalingMode != currentDisplayScalingMode;
+
+    if (resolutionChanged)
+    {
+        ApplyScalingResolution();
+    }
+    if (modeChanged)
+    {
+        ApplyDisplayScalingMode();
+    }
+
+    if (resolutionChanged || modeChanged)
+    {
+        forceUpdate = true;
+    }
+
     if (IsWindowResized() || forceUpdate) // Only update when resized to optimize performance
     {
         sourceRec = {0, 0, static_cast<float>(displayRenderTexture.texture.width), -static_cast<float>(displayRenderTexture.texture.height)};

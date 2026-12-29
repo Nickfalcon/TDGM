@@ -60,6 +60,7 @@ void tdgm::Application::Enter()
     ShutdownApp();
 
     tdgm::display::ShutdownScaling();
+    tdgm::gui::Shutdown();
 
     rlImGuiShutdown(); // Shutdown imgui
 
