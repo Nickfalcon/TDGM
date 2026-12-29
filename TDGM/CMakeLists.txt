@@ -59,57 +59,43 @@ target_link_libraries(rlimgui PUBLIC
 
 
 # MY_SOURCES is defined to be a list of all the source files for my game 
-# DON'T ADD THE SOURCES BY HAND, they are already added with this macro
-file(GLOB_RECURSE MY_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp")
+# The framework
+file(GLOB FRAMEWORK_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/TDGM/*.cpp")
+add_library(tdgm_framework STATIC ${FRAMEWORK_SOURCES})
+target_include_directories(tdgm_framework PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_link_libraries(tdgm_framework PUBLIC raylib_static imgui rlimgui)
+target_compile_definitions(tdgm_framework PUBLIC PRODUCTION_BUILD=$<BOOL:${PRODUCTION_BUILD}>)
 
-
-add_executable("${CMAKE_PROJECT_NAME}")
-
-set_property(TARGET "${CMAKE_PROJECT_NAME}" PROPERTY CXX_STANDARD 20)
-
-
-
-if(PRODUCTION_BUILD)
-	# setup the ASSETS_PATH macro to be in the root folder of your exe
-	target_compile_definitions("${CMAKE_PROJECT_NAME}" PUBLIC RESOURCES_PATH="./resources/") 
-
-	# lets the code check whether this is a production build
-	target_compile_definitions("${CMAKE_PROJECT_NAME}" PUBLIC PRODUCTION_BUILD=1) 
-
-else()
-	# This is useful to get an ASSETS_PATH in your IDE during development
-	target_compile_definitions("${CMAKE_PROJECT_NAME}" PUBLIC RESOURCES_PATH="${CMAKE_CURRENT_SOURCE_DIR}/resources/")
-	target_compile_definitions("${CMAKE_PROJECT_NAME}" PUBLIC PRODUCTION_BUILD=0) 
-
+if(MSVC)
+    target_compile_definitions(tdgm_framework PUBLIC _CRT_SECURE_NO_WARNINGS)
 endif()
 
-target_sources("${CMAKE_PROJECT_NAME}" PRIVATE ${MY_SOURCES} )
-if(PRODUCTION_BUILD)
-    add_custom_command(TARGET "${CMAKE_PROJECT_NAME}" POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_directory
-            "${CMAKE_CURRENT_SOURCE_DIR}/resources"
-            "$<TARGET_FILE_DIR:${CMAKE_PROJECT_NAME}>/resources"
-    )
-endif()
+# Makes one game from the .cpp files directly inside a folder
+function(add_tdgm_game name folder)
+    file(GLOB sources CONFIGURE_DEPENDS "${folder}/*.cpp")
+    add_executable(${name} ${sources})
+    target_link_libraries(${name} PRIVATE tdgm_framework)
 
+    if(PRODUCTION_BUILD)
+        target_compile_definitions(${name} PRIVATE RESOURCES_PATH="./resources/")
+        if(EXISTS "${folder}/resources" OR EXISTS "${folder}/../resources")
+            if(EXISTS "${folder}/resources")
+                set(resources "${folder}/resources")
+            else()
+                set(resources "${folder}/../resources")
+            endif()
+            add_custom_command(TARGET ${name} POST_BUILD
+                COMMAND ${CMAKE_COMMAND} -E copy_directory
+                    "${resources}" "$<TARGET_FILE_DIR:${name}>/resources")
+        endif()
+    else()
+        if(EXISTS "${folder}/resources")
+            target_compile_definitions(${name} PRIVATE RESOURCES_PATH="${folder}/resources/")
+        else()
+            target_compile_definitions(${name} PRIVATE RESOURCES_PATH="${folder}/../resources/")
+        endif()
+    endif()
+endfunction()
 
-if(MSVC) # If using the VS compiler...
-
-	target_compile_definitions("${CMAKE_PROJECT_NAME}" PUBLIC _CRT_SECURE_NO_WARNINGS)
-
-
-	#YOU CAN REMOVE THE CONSOLE WITH THIS LINE! YOU CAN EVEN DO AN IF PRODUCTION_BUILD TO REMOVE IT ONLY IN PRODUCTION BUILDS
-	#set_target_properties("${CMAKE_PROJECT_NAME}" PROPERTIES LINK_FLAGS "/SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup") #no console
-	
-
-
-endif()
-
-target_include_directories("${CMAKE_PROJECT_NAME}" PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include/")
-
-
-
-# Link raylib library statically, Here you would add other libraries!
-target_link_libraries("${CMAKE_PROJECT_NAME}" PRIVATE 
-	raylib_static imgui rlimgui
-)
+add_tdgm_game(${CMAKE_PROJECT_NAME} "${CMAKE_CURRENT_SOURCE_DIR}/src")
+add_tdgm_game(raycaster "${CMAKE_CURRENT_SOURCE_DIR}/examples/raycaster")
