@@ -20,6 +20,7 @@ void tdgm::Application::Start()
 }
 void tdgm::Application::Enter()
 {
+    StartApp();
     TDGM_ASSERT(IsWindowReady(), "Call Start() before Enter()");
 
     tdgm::log::CallLog(tdgm::log::LogLevel::DEBUG, "Application has been entered");
@@ -55,6 +56,8 @@ void tdgm::Application::Enter()
     }
 
     tdgm::log::CallLog(tdgm::log::LogLevel::INFO, "Application shutting down");
+
+    ShutdownApp();
 
     tdgm::display::ShutdownScaling();
 

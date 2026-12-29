@@ -48,8 +48,22 @@ static void DrawSettingsWindow() // Another test function, can be removed
   ImGui::End();
 }
 
-bool showSecondButton = false;  
-bool showThirdButton = false;
+namespace
+{
+  bool showSecondButton = false;  
+  bool showThirdButton = false;
+
+  Image image;
+  Image image2;
+}
+
+void StartApp()
+{
+  image = LoadImage(RESOURCES_PATH "blob.png");
+  image2 = LoadImage(RESOURCES_PATH "image.png");
+
+  ImageResize(&image2, (int)(image2.width / 4), (int)(image2.height / 4));
+}
 
 void UpdateApp()
 {
@@ -82,6 +96,9 @@ void RenderApp()
   {
     tdgm::gui::ButtonLight("testbutton3", {900, 900, 200, 200}, {34, 40, 40, 255}, {214, 222, 224, 255}, "Test Button 3!");
   }
+
+  tdgm::gui::ButtonImage("image button", {100, 100}, image);
+  tdgm::gui::ButtonImagePro("ImageButton2", {900, 400}, 0.1, 2, image2);
 }
 
 void RenderOutOfScaling()
@@ -89,4 +106,9 @@ void RenderOutOfScaling()
   // DemoWindow and DrawSettingsWindow can be deleted, just used as a test
   ImGui::ShowDemoWindow();
   DrawSettingsWindow();
+}
+
+void ShutdownApp()
+{
+  tdgm::gui::Shutdown();
 }
