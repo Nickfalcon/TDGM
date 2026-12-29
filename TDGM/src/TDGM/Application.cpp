@@ -11,6 +11,7 @@ void tdgm::Application::Start()
     TDGM_ASSERT(defaultWindowSettings.winWidth > 0 && defaultWindowSettings.winHeight > 0, "Window dimensions must be greater than zero");
 
     InitWindow(defaultWindowSettings.winWidth, defaultWindowSettings.winHeight, defaultWindowSettings.winTitle.c_str());
+    SetTargetFPS(frameCap);
 
     #if PRODUCTION_BUILD
     ChangeDirectory(GetApplicationDirectory());
@@ -24,8 +25,8 @@ void tdgm::Application::Start()
 }
 void tdgm::Application::Enter()
 {
-    StartApp();
     TDGM_ASSERT(IsWindowReady(), "Call Start() before Enter()");
+    StartApp();
 
     tdgm::log::CallLog(tdgm::log::LogLevel::DEBUG, "Application has been entered");
     while (!WindowShouldClose() && !shouldExit)
@@ -92,6 +93,12 @@ void tdgm::Application::SetWindowFlag(WindowFlag flag, bool toggle)
                     ToggleFullscreen();
                     isFullscreen = false;
                 }
+
+                if(IsWindowState(FLAG_WINDOW_RESIZABLE))
+                {
+                    wasResizeable = true;
+                }
+
                 ClearWindowState(FLAG_WINDOW_RESIZABLE);
                 ToggleBorderlessWindowed();
                 isBorderlessWindowed = true;
@@ -103,6 +110,12 @@ void tdgm::Application::SetWindowFlag(WindowFlag flag, bool toggle)
             {
                 ToggleBorderlessWindowed();
                 isBorderlessWindowed = false;
+
+                if(wasResizeable)
+                {
+                    wasResizeable = false;
+                    SetWindowState(FLAG_WINDOW_RESIZABLE);
+                }
             }
         }
         tdgm::log::CallLog(tdgm::log::LogLevel::DEBUG, std::format("BORDERLESS_WINDOWED set to: {}", toggle));
@@ -119,6 +132,12 @@ void tdgm::Application::SetWindowFlag(WindowFlag flag, bool toggle)
                     isBorderlessWindowed = false;
                 }
                 ClearWindowState(FLAG_WINDOW_RESIZABLE);
+
+                if(IsWindowState(FLAG_WINDOW_RESIZABLE))
+                {
+                    wasResizeable = true;
+                }
+
                 ToggleFullscreen();
                 isFullscreen = IsWindowFullscreen();
             }
@@ -129,6 +148,12 @@ void tdgm::Application::SetWindowFlag(WindowFlag flag, bool toggle)
             {
                 ToggleFullscreen();
                 isFullscreen = IsWindowFullscreen();
+
+                if(wasResizeable)
+                {
+                    wasResizeable = false;
+                    SetWindowState(FLAG_WINDOW_RESIZABLE);
+                }
             }
         }
 

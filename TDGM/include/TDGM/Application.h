@@ -38,8 +38,11 @@ namespace tdgm
         }
         ~Application() = default;
 
+        int frameCap = 120; // Change to 0 for unlimited frames
     private:
-        bool isFullscreen = false, isBorderlessWindowed = false;
+        inline static bool isFullscreen = false;
+        inline static bool isBorderlessWindowed = false;
+        inline static bool wasResizeable = false;
 
         inline static bool shouldExit = false;
 
@@ -48,6 +51,6 @@ namespace tdgm
         void Enter();
         static void Exit();
 
-        void SetWindowFlag(WindowFlag flag, bool toggle);
+        static void SetWindowFlag(WindowFlag flag, bool toggle);
     };
 }

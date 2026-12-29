@@ -178,7 +178,6 @@ namespace tdgm::display
                     currentDisplayScalingMode = DisplayScalingMode::DIRECT_RENDERING;
                     requestedDisplayScalingMode = DisplayScalingMode::DIRECT_RENDERING;
                     displayRenderTexture = {};
-                    requestedDisplayScalingMode = currentDisplayScalingMode;
                     return;
                 }
 

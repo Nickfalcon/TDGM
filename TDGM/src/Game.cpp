@@ -60,7 +60,23 @@ void StartApp()
 
 void UpdateApp()
 {
-
+  tdgm::Application::SetWindowFlag(tdgm::WindowFlag::RESIZABLE, true);
+  if(IsKeyPressed(KEY_ONE))
+  {
+    tdgm::Application::SetWindowFlag(tdgm::WindowFlag::BORDERLESS_WINDOWED, true);
+  }
+  if(IsKeyPressed(KEY_TWO))
+  {
+    tdgm::Application::SetWindowFlag(tdgm::WindowFlag::BORDERLESS_WINDOWED, false);
+  }
+  if(IsKeyPressed(KEY_THREE))
+  {
+    tdgm::Application::SetWindowFlag(tdgm::WindowFlag::FULLSCREEN, true);
+  }
+  if(IsKeyPressed(KEY_FOUR))
+  {
+    tdgm::Application::SetWindowFlag(tdgm::WindowFlag::FULLSCREEN, false);
+  }
 }
 
 void RenderApp()
